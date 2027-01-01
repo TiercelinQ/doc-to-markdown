@@ -75,7 +75,19 @@ def find_furniture(pages):
     shapes = Counter(s for s, _ in {(shape(ln), ln.page) for ln, _ in edges})
     # A line that changes from page to page is a header only if the page has a larger title:
     # otherwise it may be the title itself, as in exported slides.
-    return [ln for ln, largest in edges if shapes[shape(ln)] >= limit or (slots[slot(ln)] >= limit and ln.size < largest and len(ln.text) <= 60)]
+    found = [ln for ln, largest in edges if shapes[shape(ln)] >= limit or (slots[slot(ln)] >= limit and ln.size < largest and len(ln.text) <= 60)]
+    # A header that is not on most pages and that the document says nowhere else keeps its first copy.
+    hidden = {id(ln) for ln in found}
+    rest = "\n".join(squash(ln.text) for page in pages for ln in page if id(ln) not in hidden)
+    furniture = []
+    for ln in found:
+        key = squash(ln.text)
+        page_number = not re.search(r"[^\W\d_]", key) or re.fullmatch(r"[ivxlc]+", key, re.I)
+        if shapes[shape(ln)] >= limit or page_number or key in rest:
+            furniture.append(ln)
+        else:
+            rest += "\n" + key
+    return furniture
 
 
 def read_layout(pdf):

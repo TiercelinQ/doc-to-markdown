@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from _common import badness, classify, decode_bytes, setup_stdout, split_eol  # noqa: E402
-from checks import IMAGE, compare, signature, table_rows, write_review  # noqa: E402
+from checks import IMAGE, WORD, compare, signature, table_rows, write_review  # noqa: E402
 from pdf_layout import drop_furniture, fix_lines, squash  # noqa: E402
 from pdf_restore import join_hyphens, join_split_emphasis, restore  # noqa: E402
 from repair_text import repair  # noqa: E402
@@ -235,7 +235,7 @@ def main():
     (work / "state.json").write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
 
     print(f"work: {work}")
-    print(f"source: {source.name}, {state['size'] or ext}, {len(text.split())} words converted, {len(text)} characters")
+    print(f"source: {source.name}, {state['size'] or ext}, {len(WORD.findall(text))} words converted, {len(text)} characters")
     print(f"target: {target}{'  ALREADY EXISTS' if target.exists() else ''}")
     for line in done:
         print(f"repaired: {line}")
