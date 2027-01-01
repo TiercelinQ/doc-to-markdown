@@ -1,0 +1,10 @@
+# Local working notes, never published
+tasks/
+
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+.env.*
+secrets/

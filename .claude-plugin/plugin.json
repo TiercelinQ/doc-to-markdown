@@ -1,0 +1,11 @@
+{
+  "name": "doc-to-markdown",
+  "version": "1.0.0",
+  "description": "Convert documents to Markdown, as a reviewed full document or a one-page sheet.",
+  "author": {
+    "name": "Quentin Tiercelin"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/TiercelinQ/doc-to-markdown",
+  "repository": "https://github.com/TiercelinQ/doc-to-markdown"
+}
