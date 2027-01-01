@@ -2,6 +2,7 @@
 """Check the final text, write it to the target folder and delete the work folder.
 
 Usage: finalize.py WORK_DIR [--overwrite] [--name NAME.md]
+       finalize.py WORK_DIR --discard    delete the work folder, write nothing
 Takes sheet.md for a one-page model, result.md for the full document.
 Sheets are written in the user's language, so their sections are counted, not matched by title.
 Exit codes: 0 written, 2 refused (nothing written, the work folder is kept).
@@ -30,16 +31,27 @@ def numbers(text):
     return {re.sub(r"\D", "", n).lstrip("0") for n in found}
 
 
+def delete_work(work):
+    """Only a folder made by prepare.py, directly in the temporary folder, is deleted."""
+    if work.name.startswith(WORK_PREFIX) and work.parent == Path(tempfile.gettempdir()).resolve():
+        shutil.rmtree(work)
+        print("work folder deleted")
+
+
 def main():
     setup_stdout()
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("work")
     ap.add_argument("--overwrite", action="store_true")
     ap.add_argument("--name", help="other file name, when the target exists and must be kept")
+    ap.add_argument("--discard", action="store_true", help="delete the work folder without writing")
     args = ap.parse_args()
     work = Path(args.work).resolve()
     if not (work / "state.json").is_file():
         refuse(f"no state.json in {work}")
+    if args.discard:
+        delete_work(work)
+        return
     state = json.loads((work / "state.json").read_text(encoding="utf-8"))
     target = Path(state["target"])
     if args.name:
@@ -69,9 +81,7 @@ def main():
     print(f"written: {target} ({target.stat().st_size} bytes, {words} words)")
     for line in warnings:
         print(f"WARNING {line}")
-    if work.name.startswith(WORK_PREFIX) and work.parent == Path(tempfile.gettempdir()).resolve():
-        shutil.rmtree(work)
-        print("work folder deleted")
+    delete_work(work)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ Exit code 1 on FAILED.
 """
 
 import argparse
+import importlib.util
 import re
 import subprocess
 import sys
@@ -17,6 +18,8 @@ import tempfile
 from pathlib import Path
 
 PACKAGE = "markitdown[all]"
+# Libraries of the [all] extra that the conversion and the comparison need.
+EXTRAS = ("pdfplumber", "pdfminer", "mammoth", "pandas", "openpyxl", "xlrd", "pptx", "defusedxml")
 
 
 def run(*args, cwd, timeout=600):
@@ -28,6 +31,10 @@ def installed(cwd):
     out = run("pip", "show", "markitdown", cwd=cwd).stdout
     match = re.search(r"^Version: (\S+)", out, re.M)
     return match.group(1) if match else None
+
+
+def extras_missing():
+    return any(importlib.util.find_spec(name) is None for name in EXTRAS)
 
 
 def smoke_test(cwd):
@@ -54,14 +61,15 @@ def version_key(version):
 def check(before, cwd):
     res = run("pip", "index", "versions", "markitdown", "--disable-pip-version-check", cwd=cwd, timeout=60)
     latest = re.match(r"markitdown \((\S+)\)", res.stdout)
+    incomplete = not before or extras_missing()
     if not latest:
-        if not before:
-            print("FAILED markitdown is not installed and PyPI is unreachable")
+        if incomplete:
+            print("FAILED markitdown or its format libraries are missing and PyPI is unreachable")
             sys.exit(1)
         print(f"OFFLINE version check failed, keeping {before}")
         return
     latest = latest.group(1)
-    if not before:
+    if incomplete:
         print(f"MISSING {latest}")
     elif version_key(before) >= version_key(latest):
         print(f"CURRENT {before}")

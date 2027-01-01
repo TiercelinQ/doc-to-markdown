@@ -11,6 +11,7 @@ Exit codes: 0 done, 2 bad request (nothing written), 3 conversion failed, 4 not 
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -156,7 +157,6 @@ def main():
     ext = source.suffix.lower()
     name = kebab(source.stem) + ".md"
     target = target_dir / (name if args.model == "full" else f"{args.model}-{name}")
-    work = Path(tempfile.mkdtemp(prefix=WORK_PREFIX))
     done = []
 
     original = reference or (None if ext == ".md" else source)
@@ -171,6 +171,7 @@ def main():
             print(f"NOT_REPAIRABLE {src.size}, no text layer: scanned PDF, it needs OCR first")
             sys.exit(4)
 
+    work = Path(tempfile.mkdtemp(prefix=WORK_PREFIX))  # only once the source is known to be readable
     if ext == ".md":
         text, encoding = decode_bytes(source.read_bytes())
         if encoding != "utf-8":
@@ -178,6 +179,7 @@ def main():
     else:
         text, error = convert(source, work)
         if error:
+            shutil.rmtree(work, ignore_errors=True)
             print(f"FAILED markitdown: {error}")
             sys.exit(3)
     text = split_eol(text.lstrip("\ufeff"))[0]

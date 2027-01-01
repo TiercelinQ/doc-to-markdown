@@ -15,8 +15,8 @@ Talk to the user in the language they write in.
 
 ## Paths and tools
 
-- In the commands below, `${CLAUDE_SKILL_DIR}` is the folder of this SKILL.md. If it still starts with `$` when you read it (Cursor does not replace it), write the real folder path instead.
-- If `$ARGUMENTS` above was not replaced, take the arguments from the user's message.
+- The commands below run scripts from the folder of this SKILL.md. If their paths, or the "Arguments received" line, still show a placeholder starting with a dollar sign (Cursor may not replace them), write the real folder path and take the arguments from the user's message.
+- Run the commands with a POSIX shell (Bash tool). Put every file path and name between single quotes, and write a `'` inside one as `'\''`. Never use double quotes for them: the shell would expand `$` and backticks found in a file name.
 - If the `AskUserQuestion` tool does not exist, ask the same questions as a numbered list in one message.
 
 ## 1. Complete the request
@@ -47,7 +47,7 @@ python "${CLAUDE_SKILL_DIR}/scripts/update_markitdown.py"
 | --- | --- |
 | `CURRENT`, `OFFLINE` | Convert. |
 | `AVAILABLE A -> B` | Ask whether to install B, and say that this upgrades `markitdown[all]` in their Python environment. Yes: `update_markitdown.py --install B`. No: convert with A. |
-| `MISSING B` | Ask whether to install `markitdown[all]` B. Yes: `update_markitdown.py --install B`. No: stop. |
+| `MISSING B` | markitdown or one of its format libraries is absent. Ask whether to install `markitdown[all]` B. Yes: `update_markitdown.py --install B`. No: stop. |
 | `FAILED` | Show the error and stop. |
 
 Never install without an answer that says yes.
@@ -55,7 +55,7 @@ Never install without an answer that says yes.
 Then convert, with `summary`, `reading`, `decision` or `full`:
 
 ```bash
-python "${CLAUDE_SKILL_DIR}/scripts/prepare.py" "<source>" --target-dir "<folder>" --model <model>
+python "${CLAUDE_SKILL_DIR}/scripts/prepare.py" '<source>' --target-dir '<folder>' --model <model>
 ```
 
 | Output | Next |
@@ -69,7 +69,11 @@ python "${CLAUDE_SKILL_DIR}/scripts/prepare.py" "<source>" --target-dir "<folder
 | `NEXT clean` | Go to step 4. |
 | `NEXT review <file>` | Step 3. |
 
-Keep the `work:` path for the following steps.
+Keep the `work:` path for the following steps. If the user cancels, or if you stop before step 5, delete that folder, which holds the document text:
+
+```bash
+python "${CLAUDE_SKILL_DIR}/scripts/finalize.py" '<work>' --discard
+```
 
 ## 3. Review and correct
 
@@ -80,7 +84,7 @@ The two reviewers are subagents of this plugin: `conversion-reviewer` and `corre
    - `CLEAN`: step 4;
    - `NOT FIXABLE`: apply what can be applied, then step 4 without another review;
    - `TO FIX`: apply each correction in `<work>/result.md` with your file editing tool. First check that it matches the quoted source: a reviewer can be wrong. Change no other word. Unusual case (encoding, columns, table): read the useful section of `${CLAUDE_SKILL_DIR}/references/error-catalog.md`.
-3. Run `python "${CLAUDE_SKILL_DIR}/scripts/recheck.py" "<work>"`. If it prints `NEXT review`, run `correction-reviewer` with the path shown and the list of the previous defects, then go back to point 2.
+3. Run `python "${CLAUDE_SKILL_DIR}/scripts/recheck.py" '<work>'`. If it prints `NEXT review`, run `correction-reviewer` with the path shown and the list of the previous defects, then go back to point 2.
 4. Stop the loop if `recheck.py` prints `NEXT stop`, or if the verdict only holds defects marked `old`. Keep the list of the remaining defects.
 
 If a subagent is not available, review the file yourself and say so at the end.
@@ -111,10 +115,10 @@ Common start, then the sections of the model, translated into the sheet's langua
 ## 5. Save
 
 ```bash
-python "${CLAUDE_SKILL_DIR}/scripts/finalize.py" "<work>"
+python "${CLAUDE_SKILL_DIR}/scripts/finalize.py" '<work>'
 ```
 
-- Add `--overwrite` or `--name <name>.md` only if the user chose it.
+- Add `--overwrite` or `--name '<name>.md'` only if the user chose it.
 - `REFUSED`: fix the cause (length, number of sections) and run it again.
 - `WARNING numbers`: check each number in the document. Once the file is written, correct the target directly if a number is wrong.
 
