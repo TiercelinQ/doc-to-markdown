@@ -1,0 +1,14 @@
+{
+  "name": "doc-to-markdown",
+  "description": "Convert documents to Markdown, as a reviewed full document or a one-page sheet.",
+  "owner": {
+    "name": "Quentin Tiercelin"
+  },
+  "plugins": [
+    {
+      "name": "doc-to-markdown",
+      "source": "./",
+      "description": "Convert documents to Markdown, as a reviewed full document or a one-page sheet."
+    }
+  ]
+}

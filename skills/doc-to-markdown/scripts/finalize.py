@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Check the final text, write it to the target folder and delete the work folder.
+
+Usage: finalize.py WORK_DIR [--overwrite] [--name NAME.md]
+Takes sheet.md for a one-page model, result.md for the full document.
+Sheets are written in the user's language, so their sections are counted, not matched by title.
+Exit codes: 0 written, 2 refused (nothing written, the work folder is kept).
+"""
+
+import argparse
+import json
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from _common import setup_stdout  # noqa: E402
+from checks import WORD  # noqa: E402
+from prepare import WORK_PREFIX, kebab, refuse  # noqa: E402
+
+MAX_WORDS = 450
+SECTIONS = {"summary": 4, "reading": 3, "decision": 4}  # number of "## " headings per model
+
+
+def numbers(text):
+    """Numbers without their separators, so that 1 234,5 and 1,234.5 are the same."""
+    found = re.findall(r"\d+(?:[.,\u00a0\u202f ]\d{3})*(?:[.,]\d+)?", text)
+    return {re.sub(r"\D", "", n).lstrip("0") for n in found}
+
+
+def main():
+    setup_stdout()
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("work")
+    ap.add_argument("--overwrite", action="store_true")
+    ap.add_argument("--name", help="other file name, when the target exists and must be kept")
+    args = ap.parse_args()
+    work = Path(args.work).resolve()
+    if not (work / "state.json").is_file():
+        refuse(f"no state.json in {work}")
+    state = json.loads((work / "state.json").read_text(encoding="utf-8"))
+    target = Path(state["target"])
+    if args.name:
+        target = target.with_name(kebab(re.sub(r"\.md$", "", args.name)) + ".md")
+    if target.exists() and not args.overwrite:
+        refuse(f"target already exists: {target}")
+
+    full = state["mode"] == "full"
+    final = work / ("result.md" if full else "sheet.md")
+    if not final.is_file() or not final.read_text(encoding="utf-8").strip():
+        refuse(f"missing or empty: {final}")
+    text = final.read_text(encoding="utf-8")
+    words = len(WORD.findall(text))
+    warnings = []
+    if not full:
+        if words > MAX_WORDS:
+            refuse(f"{words} words, the limit is {MAX_WORDS}: shorten {final}")
+        found, expected = len(re.findall(r"^## \S", text, re.M)), SECTIONS[state["mode"]]
+        if found != expected:
+            refuse(f"{found} sections, the {state['mode']} model has {expected}: fix {final}")
+        body = re.sub(r"^>.*$", "", text, count=1, flags=re.M)  # the first quote names the source
+        unknown = sorted(numbers(body) - numbers((work / "result.md").read_text(encoding="utf-8")) - {""})
+        if unknown:
+            warnings.append(f"numbers not found as such in the document: {', '.join(unknown)}")
+
+    target.write_text(text, encoding="utf-8", newline="\n")
+    print(f"written: {target} ({target.stat().st_size} bytes, {words} words)")
+    for line in warnings:
+        print(f"WARNING {line}")
+    if work.name.startswith(WORK_PREFIX) and work.parent == Path(tempfile.gettempdir()).resolve():
+        shutil.rmtree(work)
+        print("work folder deleted")
+
+
+if __name__ == "__main__":
+    main()
