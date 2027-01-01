@@ -24,7 +24,11 @@ EXTRAS = ("pdfplumber", "pdfminer", "mammoth", "pandas", "openpyxl", "xlrd", "pp
 
 def run(*args, cwd, timeout=600):
     # cwd is an empty temporary folder: `python -m` would otherwise import modules from it.
-    return subprocess.run([sys.executable, "-m", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    command = [sys.executable, "-m", *args]
+    try:
+        return subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(command, 1, "", f"{args[0]} did not answer within {timeout} s")
 
 
 def installed(cwd):

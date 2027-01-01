@@ -13,7 +13,7 @@ security problem.
   without your agreement.
 - `.env` files and `secrets/` folders are refused as sources.
 - A work folder in the system temporary folder holds a copy of the document text. It is deleted
-  when the result is saved, or when you cancel. If a session is interrupted, delete the
+  when the result is saved and its numbers are checked, or when you cancel. If a session is interrupted, delete the
   `doc-to-markdown-*` folder yourself.
 
 ## Limits

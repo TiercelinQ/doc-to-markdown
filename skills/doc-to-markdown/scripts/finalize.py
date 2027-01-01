@@ -81,7 +81,10 @@ def main():
     print(f"written: {target} ({target.stat().st_size} bytes, {words} words)")
     for line in warnings:
         print(f"WARNING {line}")
-    delete_work(work)
+    if warnings:  # result.md is needed to check them
+        print(f"work folder kept: {work}")
+    else:
+        delete_work(work)
 
 
 if __name__ == "__main__":

@@ -120,7 +120,7 @@ python "${CLAUDE_SKILL_DIR}/scripts/finalize.py" '<work>'
 
 - Add `--overwrite` or `--name '<name>.md'` only if the user chose it.
 - `REFUSED`: fix the cause (length, number of sections) and run it again.
-- `WARNING numbers`: check each number in the document. Once the file is written, correct the target directly if a number is wrong.
+- `WARNING numbers`: the file is written and the work folder is kept. Check each number against `<work>/result.md`, correct the target directly if one is wrong, then run `finalize.py` with `'<work>' --discard`.
 
 Report in a few lines: file path, markitdown version if it changed, number of correction rounds, useful `note:` lines, remaining defects with their line numbers, images not carried over with their pages. If a defect remains, never say that the file is clean.
 
