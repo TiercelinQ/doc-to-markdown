@@ -16,6 +16,10 @@ security problem.
   when the result is saved and its numbers are checked, or when you cancel. If a session is interrupted, delete the
   `doc-to-markdown-*` folder yourself.
 
+- The saved file loads nothing from a server when it is displayed: a remote image becomes a link,
+  and HTML tags that embed content are shown as text.
+- An Office or EPUB file over 500 MB once unpacked, or a sheet over 5 million cells, is refused.
+
 ## Limits
 
 - Documents are read by third-party parsers (`markitdown` and its dependencies). Keep them up to

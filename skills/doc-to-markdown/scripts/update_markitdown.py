@@ -5,7 +5,8 @@ Usage:
   update_markitdown.py                    report only, nothing is installed
   update_markitdown.py --install 0.1.10   install that version, with a smoke test and a rollback
 
-Prints one status line: CURRENT, AVAILABLE, MISSING, OFFLINE, UPDATED, ROLLED_BACK or FAILED.
+Prints one status line: CURRENT, AVAILABLE, MISSING, OFFLINE, UPDATED, ROLLED_BACK or FAILED,
+and a WARNING line when the version kept is older than MIN_VERSION.
 Exit code 1 on FAILED.
 """
 
@@ -18,6 +19,7 @@ import tempfile
 from pathlib import Path
 
 PACKAGE = "markitdown[all]"
+MIN_VERSION = "0.1.10"  # older releases accept older PDF and DOCX parsers
 # Libraries of the [all] extra that the conversion and the comparison need.
 EXTRAS = ("pdfplumber", "pdfminer", "mammoth", "pandas", "openpyxl", "xlrd", "pptx", "defusedxml")
 
@@ -62,6 +64,11 @@ def version_key(version):
     return [int(n) for n in re.findall(r"\d+", version)]
 
 
+def warn_if_old(version):
+    if version_key(version) < version_key(MIN_VERSION):
+        print(f"WARNING {version} is older than {MIN_VERSION}: its document parsers may have known security defects")
+
+
 def check(before, cwd):
     res = run("pip", "index", "versions", "markitdown", "--disable-pip-version-check", cwd=cwd, timeout=60)
     latest = re.match(r"markitdown \((\S+)\)", res.stdout)
@@ -71,6 +78,7 @@ def check(before, cwd):
             print("FAILED markitdown or its format libraries are missing and PyPI is unreachable")
             sys.exit(1)
         print(f"OFFLINE version check failed, keeping {before}")
+        warn_if_old(before)
         return
     latest = latest.group(1)
     if incomplete:
@@ -79,6 +87,7 @@ def check(before, cwd):
         print(f"CURRENT {before}")
     else:
         print(f"AVAILABLE {before} -> {latest}")
+        warn_if_old(before)
 
 
 def install(version, before, cwd):

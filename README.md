@@ -71,7 +71,7 @@ must exist.
 3. The result is saved in your folder.
 
 Scanned PDF files need OCR first and are refused. Images are not extracted: they are marked
-`[image]`.
+`[image]`. An image on a web server is kept as a link, so that opening the file loads nothing.
 
 ## Security
 

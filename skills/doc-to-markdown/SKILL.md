@@ -46,11 +46,11 @@ python "${CLAUDE_SKILL_DIR}/scripts/update_markitdown.py"
 | Output | Next |
 | --- | --- |
 | `CURRENT`, `OFFLINE` | Convert. |
-| `AVAILABLE A -> B` | Ask whether to install B, and say that this upgrades `markitdown[all]` in their Python environment. Yes: `update_markitdown.py --install B`. No: convert with A. |
+| `AVAILABLE A -> B` | Ask whether to install B, and say that this upgrades `markitdown[all]` in their Python environment and can fix security defects of the document parsers. Yes: `update_markitdown.py --install B`. No: convert with A. |
 | `MISSING B` | markitdown or one of its format libraries is absent. Ask whether to install `markitdown[all]` B. Yes: `update_markitdown.py --install B`. No: stop. |
 | `FAILED` | Show the error and stop. |
 
-Never install without an answer that says yes.
+Never install without an answer that says yes. If a `WARNING` line follows and the old version is kept, tell the user to convert only documents they trust, before converting.
 
 Then convert, with `summary`, `reading`, `decision` or `full`:
 

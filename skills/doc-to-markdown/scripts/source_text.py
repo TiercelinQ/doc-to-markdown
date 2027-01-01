@@ -22,6 +22,9 @@ from pdf_layout import drop_furniture, read_layout  # noqa: E402
 SPREADSHEETS = {".xlsx", ".xls", ".csv"}
 SUPPORTED = {".pdf", ".docx", ".pptx", ".html", ".htm", ".epub", ".md"} | SPREADSHEETS
 
+MAX_UNPACKED = 500 * 1024 * 1024  # bytes of an Office or EPUB file once unpacked
+MAX_CELLS = 5_000_000  # cells of one sheet, empty ones included
+
 
 @dataclass
 class Source:
@@ -136,10 +139,24 @@ def cell_text(value):
     return " ".join(str(value).split())
 
 
+def check_cells(name, rows, columns):
+    if rows * columns > MAX_CELLS:
+        raise ValueError(f"sheet {name!r} is {rows} x {columns} cells, the limit is {MAX_CELLS}: delete its unused rows and columns")
+
+
+def check_unpacked(path):
+    """Python reads no more than the size that an entry declares, so the declared sizes are enough."""
+    with zipfile.ZipFile(path) as archive:
+        size = sum(entry.file_size for entry in archive.infolist())
+    if size > MAX_UNPACKED:
+        raise ValueError(f"{size // 1024 ** 2} MB once unpacked, the limit is {MAX_UNPACKED // 1024 ** 2} MB")
+
+
 def add_sheet(src, name, rows):
     """Keep the used rectangle only: no empty row, no empty column."""
     rows = [row for row in rows if any(row)]
     width = max((len(row) for row in rows), default=0)
+    check_cells(name, len(rows), width)
     rows = [row + [""] * (width - len(row)) for row in rows]
     keep = [i for i in range(width) if any(row[i] for row in rows)]
     rows = [[row[i] for i in keep] for row in rows]
@@ -155,6 +172,7 @@ def read_xlsx(path):
     formulas = openpyxl.load_workbook(path)
     lost = 0
     for sheet in values.worksheets:
+        check_cells(sheet.title, sheet.max_row, sheet.max_column)
         add_sheet(src, sheet.title, [[cell_text(c) for c in row] for row in sheet.iter_rows(values_only=True)])
         for with_value, with_formula in zip(sheet.iter_rows(), formulas[sheet.title].iter_rows()):
             lost += sum(1 for v, f in zip(with_value, with_formula) if f.data_type == "f" and v.value is None)
@@ -182,6 +200,7 @@ def read_xls(path):
         return cell_text(cell.value)
 
     for sheet in book.sheets():
+        check_cells(sheet.name, sheet.nrows, sheet.ncols)
         add_sheet(src, sheet.name, [[value(c) for c in sheet.row(i)] for i in range(sheet.nrows)])
     return src
 
@@ -281,6 +300,8 @@ def read_pdf(path):
 def read_source(path):
     path = Path(path)
     ext = path.suffix.lower()
+    if ext in (".docx", ".pptx", ".xlsx", ".epub"):
+        check_unpacked(path)
     if ext == ".docx":
         src = read_docx(path)
     elif ext == ".pptx":

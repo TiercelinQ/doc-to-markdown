@@ -18,6 +18,7 @@ Usage: check_fidelity.py RESULT [--reference REF] [--orig FILE.orig [--no-unwrap
 
 import argparse
 import difflib
+import os
 import re
 import shutil
 import subprocess
@@ -59,10 +60,19 @@ def plain_text(md, loose=False):
     return t.split()
 
 
+def find_pdftotext():
+    """Path of pdftotext, or None. On Windows the lookup can start with the current folder,
+    which may hold a planted file: only an absolute path outside that folder is accepted."""
+    exe = shutil.which("pdftotext")
+    if exe and os.path.isabs(exe) and Path(exe).resolve().parent != Path.cwd().resolve():
+        return exe
+    return None
+
+
 def read_reference(ref):
     path = Path(ref)
     if path.suffix.lower() == ".pdf":
-        exe = shutil.which("pdftotext")
+        exe = find_pdftotext()
         if not exe:
             return pdfplumber_text(path)
         # pdftotext builds can choke on accented paths: hand it an ASCII-named copy

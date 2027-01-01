@@ -24,6 +24,26 @@ from prepare import WORK_PREFIX, kebab, refuse  # noqa: E402
 MAX_WORDS = 450
 SECTIONS = {"summary": 4, "reading": 3, "decision": 4}  # number of "## " headings per model
 
+# HTML that can load something by itself: embedding tags, and any tag with a background or a CSS image.
+LOADS = re.compile(
+    r"<(?=(?:img|image|use|svg|link|base|meta|style|script|video|audio|source|track|iframe|frame|embed|object|input)\b"
+    r"|[a-z][^>]{0,500}[\s/\"'](?:background\s*=|style\s*=[^>]{0,500}(?:url|image|\\)))",
+    re.I,
+)
+
+
+def disarm(text):
+    """Keep every word, but let nothing load from a server when the file is displayed.
+
+    An image becomes a link after a "!", and an embedding HTML tag is shown as text.
+    """
+    def image(match):
+        slashes, empty = match.groups()
+        escape = "" if len(slashes) % 2 else "\\"  # an odd number already escapes the "!"
+        return slashes + escape + "![" + ("image](" if empty else "")
+
+    return LOADS.sub("&lt;", re.sub(r"(\\*)!\[(\]\()?", image, text))
+
 
 def numbers(text):
     """Numbers without their separators, so that 1 234,5 and 1,234.5 are the same."""
@@ -77,7 +97,7 @@ def main():
         if unknown:
             warnings.append(f"numbers not found as such in the document: {', '.join(unknown)}")
 
-    target.write_text(text, encoding="utf-8", newline="\n")
+    target.write_text(disarm(text), encoding="utf-8", newline="\n")
     print(f"written: {target} ({target.stat().st_size} bytes, {words} words)")
     for line in warnings:
         print(f"WARNING {line}")
