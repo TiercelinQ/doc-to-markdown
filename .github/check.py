@@ -50,4 +50,15 @@ with tempfile.TemporaryDirectory() as tmp:
     res = subprocess.run([sys.executable, str(SCRIPTS / "prepare.py"), str(huge), "--target-dir", tmp, "--model", "full"],
                          capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert res.returncode == 3 and "the limit is" in res.stdout, "an oversized sheet is not refused"
+
+sys.path.insert(0, str(SCRIPTS))
+from pdf_layout import Line, find_furniture  # noqa: E402
+
+headers = ["Equipment", "Overview", "Overview", "Push", "Push", "Pull"]
+pages = [[Line(n, top, top / 800, size, 0, text, [text], [])
+          for top, size, text in ((16, 18, header), (200, 24, f"Title {n}"), (300, 14, "Overview of the plan, Push and Pull"), (400, 14, "Body"), (760, 10, str(n)))]
+         for n, header in enumerate(headers, 1)]
+removed = [ln.text for ln in find_furniture(pages)]
+assert "Equipment" not in removed, "a header said nowhere else is lost"
+assert removed.count("Overview") == 2 and "6" in removed, "running headers or page numbers are kept"
 print("OK")
