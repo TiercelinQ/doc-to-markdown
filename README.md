@@ -8,6 +8,8 @@
 Convert a document to Markdown, then check the result against the source. You get either the full
 document or a one-page sheet. It can also repair a `.md` file damaged by a conversion.
 
+The conversion is done by [MarkItDown](https://github.com/microsoft/markitdown), a Microsoft library.
+
 Supported sources: PDF, DOCX, PPTX, XLSX, XLS, CSV, HTML, EPUB and MD.
 
 ## Requirements
@@ -74,6 +76,15 @@ Scanned PDF files need OCR first and are refused. Images are not extracted: they
 ## Security
 
 See [SECURITY.md](SECURITY.md).
+
+## Credits
+
+This plugin uses [microsoft/markitdown](https://github.com/microsoft/markitdown) (MIT License,
+Copyright (c) Microsoft Corporation) to convert documents. MarkItDown is not bundled here: it is
+installed from [PyPI](https://pypi.org/project/markitdown/) on your machine, with your agreement.
+For the supported formats and conversion problems of the library itself, see its repository.
+
+This is an independent project, not affiliated with or endorsed by Microsoft.
 
 ## License
 
